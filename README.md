@@ -108,6 +108,7 @@ Knit 只需创建一个 Executor。[执行器描述](prompts/executor-descriptio
 
 ## 维护与发布
 
-- 修改 [skills/](skills/) 下的 `SKILL.md` 和按需读取的 `references/`。[报告段落](skills/grain-advisor/references/delivery.md)定义答复格式。[AGENTS.md](AGENTS.md) 和 `.agents/skills/` 的相对链接供 Codex 使用。
+- 修改 [skills/](skills/) 下的 `SKILL.md` 和按需读取的 `references/`。[报告段落](skills/grain-advisor/references/delivery.md)定义答复格式。[AGENTS.md](AGENTS.md) 说明研究分工。
+- 如需 Codex 自动发现项目 Skill，可在本机 `.agents/skills/` 下为每个 Skill 建立指向 `../../skills/同名目录` 的软链接。Git 会忽略这些本地链接。
 - Knit 按角色分别上传六个 Skill。独立打包时，专项引用的综合投顾资料需随包复制并改为包内相对链接。综合投顾对专项的入口引用保留 Skill 名称。上传预览时检查引用文件可读。
 - 只做投资研究与模拟，不代交易。风险专项不联网，账户资料不发给公开查询工具。

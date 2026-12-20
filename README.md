@@ -1,6 +1,6 @@
 # 小满（grain）
 
-小满是一套投资研究 Skill 和 Prompt，覆盖美股、A 股、港股、ETF、比特币及金银等商品。行情、检索与计算通过宿主绑定的 MCP 工具完成。使用本项目无需安装 Python 或启动本地脚本。
+小满是一套投资研究 Skill 和 Prompt，覆盖美股、A 股、港股、ETF、比特币及金银等商品。可使用宿主自带工具，也可接入自己的 MCP 服务。仓库只提供研究方法和提示词，无需安装 Python 或启动本地脚本。
 
 ## 角色配置
 
@@ -11,9 +11,49 @@
 
 Knit 只需创建一个 Executor。[执行器描述](prompts/executor-description.md) 填到 Planner 可见的描述栏。每次调用独立执行一项，完整个股研究默认五项，现货跳过公司估值。共用原始资料由 Planner 核取并直接下发，专项回传只供 Planner 核验与汇总。
 
-## MCP 工具
+## 需要哪些工具
 
-本机 Knit 的服务基址为 `http://127.0.0.1:8765`，MCP 客户端入口为 `http://127.0.0.1:8765/mcp`。按角色绑定下列公开工具名。其他环境使用对应网关地址。
+**没有专用 MCP 也可以使用小满。** 按你要做的研究选择工具。下文的工具名来自一套参考配置，可以用其他服务提供的等效能力。仓库不附带行情订阅、服务地址或密钥。
+
+- **只分析已有材料**，让 Agent 能读取用户提供的文字、表格或文件即可。用户限定资料范围时，不联网补数。
+- **从公开资料开始研究**，给 Planner 和 Executor 提供网页搜索、正文读取，给 Planner 提供带时区的时钟和基础计算能力。宿主已有的能力无需重复接入。搜索摘要只用于定位原文。
+- **需要现价、历史走势或财报对比**，按下表增加能覆盖目标市场的只读数据源。先确认支持的品种、行情延迟、历史区间与权限。无需开通交易权限。
+
+### 按角色配置
+
+| 谁使用 | 需要的能力 | 结果至少要能核对 | 缺少专用接口时 |
+| --- | --- | --- | --- |
+| Planner | 研究时钟、标的识别、最新报价 | 市场与代码、交易对或合约、价格与单位、币种、价型、报价时间及时区、延迟 | 用宿主时钟，核交易场所或行情发布方原文。没有有效现价时只报可核时点，暂停依赖现价的判断 |
+| Planner | 公开数字复算 | 算式、单位、输入精度与结果 | 用可复查的简单算式。普通计算器不能证明估值模型适用 |
+| 两个角色 | 网页检索、读网页或 PDF 原文 | 发布机构、原件链接、发布时间、表头、行与脚注 | 已有原件可直接读。只有摘要时不确认关键数字 |
+| Planner 和公司、行业专项 | 利润表、资产负债表、现金流量表、业务和地区分部 | 主体、合并范围、报告期、披露日、币种与数量级 | 查交易所公告、公司年报和附注。共用数据由 Planner 查一次，专项只补委托范围内的缺项 |
+| Executor · 宏观 | 经济指标与历史序列、政策原文 | 地区、指标定义、单位、观测期、发布日期与修订版本 | 查央行、统计机构和监管部门原表 |
+| Executor · 行业 | 行业分类、产业链、可比公司、供需与库存 | 分类版本、成员范围、统计期、样本和单位 | 查行业协会、指数编制方和企业披露。加密资产按需核链上统计方法 |
+| Executor · 公司 | 历史估值倍数、估值与情景测算 | 估值日期、盈利口径、模型输入、假设、每股结果及比价限制 | 用已核材料解释盈利和估值假设。无法验证的价差和目标价不输出 |
+| Executor · 市场 | 交易日历、历史行情、基准、复权和公司行动 | 交易日、时段、收盘价、成交额、分红拆股、复权口径 | 查交易所或指数商历史记录。只有两个端点时只算区间收益，不报期间最大回撤 |
+| Executor · 风险 | 按题设测算损失、调仓压力或绩效 | 持仓和现金口径、冲击假设、费用、外部现金流与日期 | 只用题设和 Planner 下发的资料，给单位损失或条件公式。风险专项不联网取数 |
+
+**按品种补充。** ETF 需要管理人持仓、净值、跟踪基准和费用。金银需要区分现货、定盘、期货与实物报价，换算克价时核同期汇率。比特币需要明确场所、交易对和时间窗口。证券行情工具未覆盖的品种，不能用同名股票或 ETF 价格代替。
+
+### 没有同名 MCP 时怎么接
+
+行情可参考[富途 MCP 接入指南](https://open.futunn.com/zh-cn/mcp-docs/quick-start)。网页搜索与原文提取可选 [Tavily MCP](https://docs.tavily.com/documentation/mcp) 或 [Exa MCP](https://exa.ai/docs/get-started/exa-mcp)。任选已有且获授权的服务即可，具体工具名、字段和权限以客户端实际显示为准。
+
+例如，你的行情工具叫 `get_quote`，能返回证券身份、价格、价型、币种、报价时间和延迟，就可以承担 `quote_market_snapshot` 的取价职责。只给 Planner 挂载。根据该工具的定义传参，不照搬示例接口的 `code_list`。一个工具可以覆盖多项能力，也可以用多个来源补齐。
+
+**四个专用计算工具均按需接入。** 仓库不提供这些工具的服务端。缺少专用计算时，只交付有足够数据且能复核的部分。估值工具明确拒绝比价时，不能换计算器绕过。涉及个人账户的计算，须先确认模型、日志和计算服务均在获准的本地环境处理且数据不外发。
+
+| 参考工具名 | 用途 |
+| --- | --- |
+| `calculate_valuation` | 公司估值、多模型与现金流情景，核对[比价资格](skills/grain-advisor/references/evidence.md#比价资格) |
+| `calculate_market_metrics` | 对齐行情与基准后计算相对收益、回撤、波动和流动性 |
+| `simulate_portfolio` | 比较调仓前后持仓、现金、情景损失与约束 |
+| `calculate_performance` | 区分外部资金流和投资盈亏，计算分期及累计绩效 |
+
+<details>
+<summary>展开参考配置 · Planner 8 项，Executor 15 项</summary>
+
+以下是便于核对的工具名单，包含可选的估值和市场计算。按实际工具名称绑定，同一名称可供两个角色使用。两组重合 4 项，合计 19 个不同工具。
 
 ```json
 {
@@ -47,7 +87,24 @@ Knit 只需创建一个 Executor。[执行器描述](prompts/executor-descriptio
 }
 ```
 
-`calculate_valuation` 和 `calculate_market_metrics` 由 MCP 服务提供。需要调仓压力测试或绩效复盘时，可为 Executor 增挂 `simulate_portfolio` 和 `calculate_performance`。仅在模型、日志和计算均满足本地处理要求时使用脱敏账户汇总。其他可选工具见各专项的取证说明。
+</details>
+
+<details>
+<summary>展开其他按需工具 · 筛选、事件、盘口与组合等</summary>
+
+| 使用方 | 适用任务 | 示例工具名 |
+| --- | --- | --- |
+| Planner | 条件选股 | `quote_stock_screen` |
+| Planner | 多项共用历史行情 | `quote_trading_days`、`quote_history_kline` |
+| 两个角色 | 备用网页搜索与正文读取 | `web_search_exa`、`web_fetch_exa` |
+| 宏观 | 数据日程、议息预期和点阵图 | `quote_economic_calendar_search`、`quote_fed_watch_target_rate`、`quote_fed_watch_dot_plot` |
+| 行业 | 产业链详情、板块归属和成员 | `quote_industrial_chain_detail`、`quote_owner_plate`、`quote_plate_stock` |
+| 行业 | 从股票反查关联基金 | `quote_equity_related_etf` |
+| 公司 | 分红与回购记录 | `quote_corporate_actions_dividends`、`quote_corporate_actions_buybacks` |
+| 市场 | 时区换算、板块宽度、市场状态与盘口 | `convert_timezone`、`quote_plate_indicator`、`quote_market_state`、`quote_order_book` |
+| 风险 | 仅限合规本地环境的组合测算 | `simulate_portfolio`、`calculate_performance` |
+
+</details>
 
 ## 维护与发布
 

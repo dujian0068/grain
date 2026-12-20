@@ -30,7 +30,7 @@ description: 研究美股、A 股和港股公司的基本面、财务三表、�
 按[业务类型](references/business-models.md)选模型。金融机构不用工业企业现金流模型。现价只用主 Agent 下发的快照原行。需要[历史倍数](references/valuation.md#报价与倍数对照)时按需查 `quote_valuation_detail`。历史价和日历只复用主 Agent 直接核取的原行。缺报价时先交无报价分析和所需价型、期间、复权口径，不替市场重查。
 
 - **核输入。** 逐模型检查[比价资格](../grain-advisor/references/evidence.md#比价资格)。对齐截止日、估值日、报价日、同权股数和汇率。按适用性核清两段变化，即期初余额到估值日的权益调整，以及估值日到首个完整预测期的剩余收付。
-- **计算。** 按[估值工具调用](references/valuation.md#估值工具调用)用 `calculate_valuation`。具名 DCF 情景传 `data.scenarios`，跨模型比较传 `data.models`，二选一。先查 `isError`，遇 `partial` 逐项查原因。所有方法都要核齐原件和算式，使用工具时还要求该项返回 `price_comparable=true`。缺证或拒绝时保留无报价情景，撤下相对价差、贵贱、反推与排序，并说明如何恢复。不能换手算绕过拒绝。
+- **计算。** 有适用工具时按[估值工具调用](references/valuation.md#估值工具调用)复核。以 `calculate_valuation` 为例，具名 DCF 情景传 `data.scenarios`，跨模型比较传 `data.models`，二选一。先查 `isError`，遇 `partial` 逐项查原因。所有方法都要核齐原件和算式，使用估值工具比价时还要求该项返回 `price_comparable=true`。无工具时只交有充分依据且能复核的算式和结论。缺证或拒绝时保留无报价情景，撤下相对价差、贵贱、反推与排序，并说明如何恢复。不能换手算绕过拒绝。
 - **检验。** 估值影响取舍时按[估值自查](references/valuation.md#影响决策的估值自查)把最强经营反例算到每股，缺幅度依据就列条件式。FCFF 永续终值另拆显式末年到稳态首年的 NOPAT、净再投资和 FCFF 变化。独立复核交主 Agent 安排。
 
 ## 交付

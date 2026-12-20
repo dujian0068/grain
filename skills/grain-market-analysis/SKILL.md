@@ -37,7 +37,9 @@ description: 分析美股、A 股、港股、ETF、黄金白银等商品与比�
 
 ## 3. 复算相对表现
 
-将[已对齐的日线](references/price-volume.md#数据与复算)传给 `calculate_market_metrics` 的 `data`。核 `as_of`、币种、`basis` 和真实交易日历 `calendar`。`rows` 按 `date` 升序排列，每行给出 `stock` 和 `benchmark`。估成交容量另给每行成交额 `amount`、订单金额 `order_value` 和参与率 `participation_rate`。
+先按[数据与复算](references/price-volume.md#数据与复算)对齐交易日和口径。无专用工具时只报告可从原行可靠复核的结果。仅有端点时可算区间收益和相对收益差，不能推断期间回撤与波动。
+
+使用 `calculate_market_metrics` 时，将已对齐的日线传入 `data`。核 `as_of`、币种、`basis` 和真实交易日历 `calendar`。`rows` 按 `date` 升序排列，每行给出 `stock` 和 `benchmark`。估成交容量另给每行成交额 `amount`、订单金额 `order_value` 和参与率 `participation_rate`。
 
 先查 `isError`，再看 `status`、`data.notes`、样本量和未算指标。`return_gap_pp` 的单位是百分点。交易日历缺失时说明完整性未核。跨市错时反应和基金跟踪误差分别计算，不套用同窗收益差。
 

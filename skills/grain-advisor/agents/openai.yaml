@@ -1,0 +1,4 @@
+interface:
+  display_name: "小满 · 综合投顾"
+  short_description: "识别股票、ETF、比特币与金银等资产，按问题并行研究并核验结论"
+  default_prompt: "用 $grain-advisor 研究这项投资，说明采用的价格口径、主要驱动、风险和复核条件。"

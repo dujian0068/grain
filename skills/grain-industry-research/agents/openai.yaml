@@ -1,0 +1,4 @@
+interface:
+  display_name: "小满 · 行业与产业链研究"
+  short_description: "比较行业景气、供需与产业链利润分配，筛选公司并核对行业 ETF 的实际敞口"
+  default_prompt: "用 $grain-industry-research 判断行业景气变化，找出可能受益的环节及对应的公司和 ETF。"

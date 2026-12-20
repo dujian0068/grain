@@ -1,0 +1,4 @@
+interface:
+  display_name: "小满 · 股票研究"
+  short_description: "核对公司三表与盈利质量，用适用的估值模型交叉验证价格隐含条件"
+  default_prompt: "用 $grain-equity-research 研究这只股票，核对最新披露，评估现价隐含的假设和主要下行风险。"

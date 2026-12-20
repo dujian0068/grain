@@ -1,0 +1,4 @@
+interface:
+  display_name: "小满 · 资产配置与组合风险"
+  short_description: "识别标的下行风险和失效信号，按已知条件核算压力损失、集中度与调仓上限"
+  default_prompt: "请用 $grain-portfolio-risk 分析这项投资最主要的下行风险，以及哪些信号会推翻投资逻辑。"

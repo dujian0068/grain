@@ -1,0 +1,4 @@
+interface:
+  display_name: "小满 · 宏观与政策研究"
+  short_description: "分析经济周期、利率、汇率和政策执行，测算各市场和行业的实际影响"
+  default_prompt: "用 $grain-macro-research 分析这项政策的适用范围、执行进度和对融资成本的影响。"

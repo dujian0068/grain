@@ -1,0 +1,4 @@
+interface:
+  display_name: "小满 · 市场与交易分析"
+  short_description: "核实跨市场联动、板块轮动与资金情绪，比较量价、折溢价和交易成本"
+  default_prompt: "用 $grain-market-analysis 分析这次异动，区分跨市场开盘反应、日内走势和共同消息的影响。"

@@ -9,7 +9,11 @@
 | Planner | [plan.md](prompts/plan.md) | [综合投顾](skills/grain-advisor/SKILL.md) |
 | Executor | [executor.md](prompts/executor.md) | [宏观](skills/grain-macro-research/SKILL.md)、[行业](skills/grain-industry-research/SKILL.md)、[公司](skills/grain-equity-research/SKILL.md)、[市场](skills/grain-market-analysis/SKILL.md)、[风险](skills/grain-portfolio-risk/SKILL.md) |
 
-Knit 只需创建一个 Executor。[执行器描述](prompts/executor-description.md) 填到 Planner 可见的描述栏。每次调用独立执行一项，完整个股研究默认五项，现货跳过公司估值。共用原始资料由 Planner 核取并直接下发，专项回传只供 Planner 核验与汇总。
+Knit 只需创建一个 Executor。[执行器描述](prompts/executor-description.md) 填到 Planner 可见的描述栏。每次调用独立完成一项。共用原始资料由 Planner 核取并直接下发，专项回传只供 Planner 核验与汇总。
+
+完整研究、综合买卖判断和开放式走势预测默认由 Planner 并行调用同一个 Executor 五次。个股各用一个专项。现货、ETF 和指数跳过公司估值，市场分两次分别核标的自身表现和外部对照或产品机制。换标的追问沿用意图并重新分工。只问报价、历史涨跌或指定某个专项时只派对应任务。
+
+在轻舟的运行记录里展开调用，核对同一轮的五个任务、每次加载的 Skill 和各自的回传。两个市场任务应有不同的研究问题和取数范围。计划中的条目数不能证明实际派发次数。
 
 ## 需要哪些工具
 
@@ -39,6 +43,21 @@ Knit 只需创建一个 Executor。[执行器描述](prompts/executor-descriptio
 
 行情可参考[富途 MCP 接入指南](https://open.futunn.com/zh-cn/mcp-docs/quick-start)。网页搜索与原文提取可选 [Tavily MCP](https://docs.tavily.com/documentation/mcp) 或 [Exa MCP](https://exa.ai/docs/get-started/exa-mcp)。任选已有且获授权的服务即可，具体工具名、字段和权限以客户端实际显示为准。
 
+轻舟使用 [Keenable](https://keenable.ai/mcp) 时，给两个角色绑定 `keenable_search_web_pages` 和 `keenable_fetch_page_content`。搜索用自然语言 `query`，在 `objective` 中说明目标和来源约束，用 `site` 传单个裸域名。常规检索可省略 `snippet_max_length`，填写时必须是 180 至 10000 的整数。下面是一次只负责定位的请求。
+
+```json
+{
+  "query": "Federal Reserve FOMC statement issued September 18, 2024",
+  "objective": "Find the Federal Reserve's original policy statement from this meeting. Exclude minutes, news coverage and summaries.",
+  "site": "federalreserve.gov",
+  "max_results": 5,
+  "output_format": "json",
+  "disable_cards": true
+}
+```
+
+用 `keenable_fetch_page_content` 读取原件，`urls` 传实际链接数组，`output_format` 设为 `json`，同一会话沿用搜索返回的 `session_id`。省略 `prompt` 以取得网页正文，逐页检查 `content`、错误和截断。复测时分别记录搜索命中、目录定位和网址直读。仅返回首页、摘要或链接不能算正文核验通过。
+
 例如，你的行情工具叫 `get_quote`，能返回证券身份、价格、价型、币种、报价时间和延迟，就可以承担 `quote_market_snapshot` 的取价职责。只给 Planner 挂载。根据该工具的定义传参，不照搬示例接口的 `code_list`。一个工具可以覆盖多项能力，也可以用多个来源补齐。
 
 **四个专用计算工具均按需接入。** 仓库不提供这些工具的服务端。缺少专用计算时，只交付有足够数据且能复核的部分。估值工具明确拒绝比价时，不能换计算器绕过。涉及个人账户的计算，须先确认模型、日志和计算服务均在获准的本地环境处理且数据不外发。
@@ -61,15 +80,15 @@ Knit 只需创建一个 Executor。[执行器描述](prompts/executor-descriptio
     "get_current_time",
     "quote_stock_basicinfo",
     "quote_market_snapshot",
-    "tavily_search",
-    "tavily_extract",
+    "keenable_search_web_pages",
+    "keenable_fetch_page_content",
     "quote_financials_statements",
     "quote_financials_revenue_breakdown",
     "calculator"
   ],
   "executor": [
-    "tavily_search",
-    "tavily_extract",
+    "keenable_search_web_pages",
+    "keenable_fetch_page_content",
     "quote_macro_indicator_list",
     "quote_macro_indicator_history",
     "quote_industrial_chain_list",
@@ -110,5 +129,6 @@ Knit 只需创建一个 Executor。[执行器描述](prompts/executor-descriptio
 
 - 修改 [skills/](skills/) 下的 `SKILL.md` 和按需读取的 `references/`。[报告段落](skills/grain-advisor/references/delivery.md)定义答复格式。[AGENTS.md](AGENTS.md) 说明研究分工。
 - 如需 Codex 自动发现项目 Skill，可在本机 `.agents/skills/` 下为每个 Skill 建立指向 `../../skills/同名目录` 的软链接。Git 会忽略这些本地链接。
-- Knit 按角色分别上传六个 Skill。独立打包时，专项引用的综合投顾资料需随包复制并改为包内相对链接。综合投顾对专项的入口引用保留 Skill 名称。上传预览时检查引用文件可读。
+- 在仓库根目录运行 `python3 scripts/pack_knit.py`（Python 3.9+，仅用标准库），即可在 `workspaces/knit/` 生成六个独立 ZIP。脚本把专项引用的综合投顾资料复制到包内并校验相对路径，综合投顾入口只保留专项名称。生成包不改变源文件或已有的 `skills/*.zip`。
+- 在 Knit 分别上传六个 ZIP，再按角色选择对应版本。更新同名 Skill 后，已绑定的角色仍指向原版本。保存草稿后用新会话试运行。
 - 只做投资研究与模拟，不代交易。风险专项不联网，账户资料不发给公开查询工具。
